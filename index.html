@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>random </title>
+<style>
+/* ===== 기본 ===== */
+* { box-sizing:border-box; }
+body { margin:0; background:#0b0b0b; color:#fff; font-family:system-ui,-apple-system,BlinkMacSystemFont; text-align:center; }
+
+/* ===== 상단 ===== */
+.top { display:flex; justify-content:space-around; padding:16px; font-size:18px; }
+
+/* ===== 메인 버튼 영역 ===== */
+.main { display:flex; justify-content:center; align-items:center; gap:12px; margin-top:40px; flex-wrap:wrap; }
+.main button { min-width:140px; padding:14px 20px; border-radius:16px; border:none; background:#222; color:#fff; font-size:18px; cursor:pointer; transition:.15s; }
+.main button:active { transform:scale(.95); }
+
+/* ===== 오버레이 공통 ===== */
+.overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.85); z-index:999; justify-content:center; align-items:center; }
+.box { background:#111; padding:30px; border-radius:20px; min-width:260px; max-width:90%; position:relative; box-shadow:0 0 40px rgba(0,255,255,.25); animation:pop .25s ease-out; }
+@keyframes pop { from { transform:scale(.85); opacity:0; } to { transform:scale(1); opacity:1; } }
+
+/* ===== 텍스트 ===== */
+#resultTitle { font-size:24px; }
+#resultValue { margin-top:20px; font-size:34px; }
+
+/* ===== 기록 오버레이 ===== */
+#logBox { width:90%; max-width:420px; max-height:70vh; }
+#logList { list-style:none; padding:0; margin-top:16px; text-align:left; max-height:50vh; overflow-y:auto; }
+#logList li { padding:10px 0; border-bottom:1px solid #222; display:flex; justify-content:space-between; font-size:16px; }
+
+/* ===== 닫기 버튼 ===== */
+.close { font-size:18px; padding:10px 22px; margin-top:20px; background:#222; color:#fff; border-radius:12px; cursor:pointer; border:none; transition:.15s; }
+.close:active { transform:scale(.95); }
+
+/* ===== 회사 모드 오버레이 ===== */
+#companyMode .box { width:90%; max-width:420px; padding:24px; }
+#companyMode button { margin:8px; padding:12px 20px; }
+
+/* ===== 모바일 터치 최적화 ===== */
+button, .overlay { -webkit-tap-highlight-color:transparent; }
+</style>
+</head>
+<body>
+
+<!-- 상단 정보 -->
+<div class="top">
+  <div>💰 <span id="money">₩5,000</span></div>
+  <div>🎟 <span id="ticket">3</span></div>
+</div>
+
+<!-- 메인 버튼 -->
+<div class="main">
+  <button id="drawBtn">₩1,000 뽑기</button>
+  <button id="buyTicketBtn">🎟 티켓 구매 ₩10,000</button>
+  <button id="ticketBtn">🎟 티켓 사용</button>
+  <button id="logBtn">📜 기록</button>
+  <button id="companyBtn" style="display:none;">🏢 회사 모드</button>
+</div>
+
+<!-- 결과 오버레이 -->
+<div id="resultOverlay" class="overlay">
+  <div class="box">
+    <div id="resultTitle"></div>
+    <div id="resultValue"></div>
+    <button id="closeResult" class="close">닫기</button>
+  </div>
+</div>
+
+<!-- 기록 오버레이 -->
+<div id="logOverlay" class="overlay">
+  <div class="box" id="logBox">
+    <div class="title">📜 뽑기 기록</div>
+    <ul id="logList"></ul>
+    <button id="closeLog" class="close">닫기</button>
+  </div>
+</div>
+
+<!-- 회사 모드 오버레이 -->
+<div id="companyMode" class="overlay">
+  <div class="box">
+    <div class="title">🏢 회사 모드</div>
+    <div>자본: <span id="capital">₩5,000</span></div>
+    <div>수익: <span id="profit">₩0</span></div>
+    <button id="closeCompany" class="close">닫기</button>
+    <br>
+    <button id="investBtn">💹 투자하기 +₩500</button>
+    <button id="upgradeBtn">🔧 업그레이드</button>
+  </div>
+</div>
+
+<!-- JS -->
+<script>
+let money = 5000;
+let tickets = 3;
+let log = [];
+const moneyEl = document.getElementById("money");
+const ticketEl = document.getElementById("ticket");
+const logList = document.getElementById("logList");
+
+// ₩1,000 뽑기
+document.getElementById("drawBtn").onclick = () => {
+  if(money<1000){ alert("돈 부족!"); return; }
+  money -= 1000;
+  const gain = Math.floor(Math.random()*10000)+100;
+  money += gain;
+  moneyEl.textContent = `₩${money.toLocaleString()}`;
+  log.push({type:"뽑기", value:gain});
+  updateResult(`₩${gain.toLocaleString()} 획득!`);
+};
+
+// 티켓 구매
+document.getElementById("buyTicketBtn").onclick = () => {
+  if(money<10000){ alert("돈 부족!"); return; }
+  money -= 10000;
+  tickets += 1;
+  moneyEl.textContent = `₩${money.toLocaleString()}`;
+  ticketEl.textContent = tickets;
+};
+
+// 티켓 사용
+document.getElementById("ticketBtn").onclick = () => {
+  if(tickets<=0){ alert("티켓 없음!"); return; }
+  tickets -= 1;
+  ticketEl.textContent = tickets;
+
+  const chance = Math.random();
+  let gainText;
+  if(chance<0.001){
+    const gain = 100000000;
+    money += gain;
+    moneyEl.textContent = `₩${money.toLocaleString()}`;
+    gainText = "🎉 1억 당첨!";
+    if(money>=100000000) document.getElementById("companyBtn").style.display = "inline-block";
+    log.push({type:"티켓", value:gain});
+  }else{
+    gainText = "꽝!";
+    log.push({type:"티켓", value:0});
+  }
+  updateResult(gainText);
+};
+
+// 기록
+document.getElementById("logBtn").onclick = () => {
+  updateLog();
+  document.getElementById("logOverlay").style.display="flex";
+};
+document.getElementById("closeLog").onclick = ()=>document.getElementById("logOverlay").style.display="none";
+
+// 결과 닫기
+document.getElementById("closeResult").onclick = ()=>document.getElementById("resultOverlay").style.display="none";
+
+// 회사 모드
+document.getElementById("companyBtn").onclick = ()=>document.getElementById("companyMode").style.display="flex";
+document.getElementById("closeCompany").onclick = ()=>document.getElementById("companyMode").style.display="none";
+
+function updateResult(text){
+  document.getElementById("resultTitle").textContent=text;
+  document.getElementById("resultOverlay").style.display="flex";
+}
+
+function updateLog(){
+  logList.innerHTML="";
+  log.forEach((entry,i)=>{
+    const li = document.createElement("li");
+    li.textContent=`${i+1}. ${entry.type} → ₩${entry.value.toLocaleString()}`;
+    logList.appendChild(li);
+  });
+}
+
+// 회사 모드 간단
+document.getElementById("investBtn").onclick = () => {
+  if(money<500){ alert("돈 부족!"); return; }
+  money -= 500;
+  moneyEl.textContent=`₩${money.toLocaleString()}`;
+  const profit = Math.floor(Math.random()*1000);
+  document.getElementById("profit").textContent=`₩${profit.toLocaleString()}`;
+  document.getElementById("capital").textContent=`₩${money.toLocaleString()}`;
+};
+
+document.getElementById("upgradeBtn").onclick = () => {
+  if(money<1000){ alert("돈 부족!"); return; }
+  money -= 1000;
+  moneyEl.textContent=`₩${money.toLocaleString()}`;
+  alert("업그레이드 완료!");
+};
+</script>
+
+</body>
+</html>
+
+
+
